@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark" data-density="default" data-reduced-motion="false">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AL-Chat — Web UI</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%2314171f' stroke='%23ffffff' stroke-width='3'/%3E%3Cpath d='M17 43 L25 20 L32 35 L39 20 L47 43' fill='none' stroke='%23e53935' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='17' r='3.5' fill='%23ffffff'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div id="app-shell">
+      <div id="config-warning" class="banner banner-warn hidden">
+        Firebase config placeholders detected in <code>src/firebase-config.js</code>.
+      </div>
+
+      <!-- INCOMING CALL BAR -->
+      <div id="incoming-call-bar" class="incoming-bar hidden">
+        <div class="row-gap">
+          <span class="pill pill-success">GELEN ARAMA</span>
+          <strong id="incoming-caller-text">Arayan</strong>
+        </div>
+        <div class="row-gap">
+          <button id="btn-accept-call" type="button" class="btn btn-success">Kabul Et</button>
+          <button id="btn-reject-call" type="button" class="btn btn-danger">Reddet</button>
+        </div>
+      </div>
+
+      <main id="workspace">
+        <!-- AUTH SCREEN -->
+        <section id="auth-view" class="auth-screen">
+          <div class="auth-card">
+            <div class="auth-brand">
+              <svg class="alchat-logo" viewBox="0 0 64 64" aria-label="AL-Chat Logo">
+                <circle cx="32" cy="32" r="29" fill="#14171f" stroke="#ffffff" stroke-width="2.5" />
+                <path
+                  d="M17 43 L25 20 L32 35 L39 20 L47 43"
+                  fill="none"
+                  stroke="#e53935"
+                  stroke-width="4.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M20 43 L25 27 L32 40 L39 27 L44 43"
+                  fill="none"
+                  stroke="#ffffff"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <circle cx="32" cy="17" r="3" fill="#ffffff" />
+              </svg>
+              <div>
+                <h1>AL-Chat</h1>
+                <p class="muted small">Uç odaklı E2EE mesajlaşma, gizli rehber &amp; WebRTC</p>
+              </div>
+            </div>
+
+            <div id="auth-error" class="auth-alert hidden" role="alert"></div>
+
+            <div class="auth-tabs" role="tablist">
+              <button type="button" class="auth-tab active" data-auth-tab="email">
+                E-posta
+              </button>
+              <button type="button" class="auth-tab" data-auth-tab="google">
+                Google + Drive
+              </button>
+              <button type="button" class="auth-tab" data-auth-tab="phone">
+                Telefon OTP
+              </button>
+            </div>
+
+            <!-- EMAIL TAB -->
+            <form id="email-form" class="stack auth-panel" data-auth-panel="email">
+              <label class="field-label">
+                <span>Kullanıcı Adı (Kayıt olurken AL-Chat ID'niz olur)</span>
+                <input
+                  id="email-display-name"
+                  type="text"
+                  placeholder="Örn: yiğitözkan"
+                  autocomplete="username"
+                />
+              </label>
+              <div id="username-id-preview" class="id-preview-pill mono small">
+                Önizleme ID: yiğitözkan#<span class="tag-highlight">1B3a5</span> (rastgele müsait etiket atanır)
+              </div>
+              <label class="field-label">
+                <span>E-posta</span>
+                <input
+                  id="email-input"
+                  type="email"
+                  placeholder="ornek@alchat.test"
+                  required
+                  autocomplete="email"
+                />
+              </label>
+              <label class="field-label">
+                <span>Şifre (en az 6 karakter)</span>
+                <input
+                  id="password-input"
+                  type="password"
+                  placeholder="••••••"
+                  required
+                  autocomplete="current-password"
+                />
+              </label>
+              <div class="row-gap">
+                <button id="btn-email-signin" type="submit" class="btn btn-primary flex-1">
+                  Giriş Yap
+                </button>
+                <button id="btn-email-signup" type="button" class="btn btn-brand flex-1">
+                  Kayıt Ol
+                </button>
+              </div>
+            </form>
+
+            <!-- GOOGLE TAB -->
+            <div class="stack auth-panel hidden" data-auth-panel="google">
+              <p class="muted small">
+                Google ile giriş yaptığınızda benzersiz AL-Chat ID atanır ve gizli
+                <code>drive.appdata</code> yedekleme izni alınır.
+              </p>
+              <button id="btn-google-signin" type="button" class="btn btn-brand btn-full">
+                Google ile Devam Et (Drive Senkronizasyonu)
+              </button>
+            </div>
+
+            <!-- PHONE TAB -->
+            <div class="stack auth-panel hidden" data-auth-panel="phone">
+              <label class="field-label">
+                <span>Kullanıcı Adı (isteğe bağlı)</span>
+                <input id="phone-display-name" type="text" placeholder="Örn: yiğitözkan" />
+              </label>
+              <label class="field-label">
+                <span>Telefon Numarası (E.164)</span>
+                <div class="row-gap">
+                  <input
+                    id="phone-input"
+                    type="tel"
+                    placeholder="+905551234567"
+                    class="flex-1"
+                  />
+                  <button id="btn-send-otp" type="button" class="btn btn-primary">
+                    Kod Gönder
+                  </button>
+                </div>
+              </label>
+              <div id="recaptcha-container"></div>
+              <div id="otp-step" class="row-gap hidden">
+                <input
+                  id="otp-input"
+                  type="text"
+                  placeholder="6 haneli kod"
+                  class="flex-1"
+                />
+                <button id="btn-verify-otp" type="button" class="btn btn-success">
+                  Doğrula
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3-PANE AL-CHAT WORKSPACE -->
+        <section id="app-view" class="alchat-layout hidden">
+          <!-- 1. FAR-LEFT ICON RAIL -->
+          <nav id="nav-rail" aria-label="Ana menü">
+            <div class="rail-top">
+              <button
+                id="btn-profile-menu"
+                type="button"
+                class="rail-avatar-btn"
+                title="Profil, AL-Chat ID ve Çıkış"
+              >
+                <span id="rail-user-initials">?</span>
+              </button>
+
+              <button
+                id="btn-filter-favorites"
+                type="button"
+                class="rail-icon-btn squircle"
+                title="Favori Sohbetler (★)"
+              >
+                ★
+              </button>
+
+              <button
+                id="btn-new-group-rail"
+                type="button"
+                class="rail-icon-btn squircle"
+                title="Yeni E2EE Grup Oluştur"
+              >
+                👥
+              </button>
+
+              <button
+                id="btn-expand-sidebar"
+                type="button"
+                class="rail-icon-btn squircle hidden"
+                title="Rehberi Aç (&gt;)"
+              >
+                &gt;
+              </button>
+            </div>
+
+            <button
+              id="btn-rail-logo"
+              type="button"
+              class="rail-logo-btn"
+              title="AL-Chat"
+            >
+              <svg class="alchat-logo-sm" viewBox="0 0 64 64" aria-hidden="true">
+                <circle cx="32" cy="32" r="29" fill="#14171f" stroke="#ffffff" stroke-width="2.5" />
+                <path
+                  d="M17 43 L25 20 L32 35 L39 20 L47 43"
+                  fill="none"
+                  stroke="#e53935"
+                  stroke-width="5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M20 43 L25 27 L32 40 L39 27 L44 43"
+                  fill="none"
+                  stroke="#ffffff"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <circle cx="32" cy="17" r="3" fill="#ffffff" />
+              </svg>
+            </button>
+
+            <div class="rail-bottom">
+              <button
+                id="btn-open-scheduler"
+                type="button"
+                class="rail-icon-btn squircle"
+                title="Zamanlı Mesajlar"
+              >
+                ⏰<span id="scheduler-badge" class="rail-badge hidden">0</span>
+              </button>
+              <button
+                id="btn-open-qr"
+                type="button"
+                class="rail-icon-btn squircle"
+                title="QR Kod &amp; Davet Bağlantısı"
+              >
+                ⊞
+              </button>
+              <button
+                id="btn-open-settings"
+                type="button"
+                class="rail-icon-btn squircle"
+                title="Ayarlar: Tema, Erişilebilirlik, PIN &amp; Drive"
+              >
+                ⚙
+              </button>
+              <button
+                id="btn-new-chat"
+                type="button"
+                class="rail-plus-btn"
+                title="Rehbere Kişi Ekle (+)"
+              >
+                +
+              </button>
+            </div>
+
+            <!-- PROFILE POPOVER -->
+            <div id="profile-popover" class="profile-popover hidden">
+              <div class="profile-popover-head">
+                <strong id="user-name">Kullanıcı</strong>
+                <code id="user-alchat-id" class="id-chip">yükleniyor...</code>
+                <span id="user-meta" class="mono muted small">uid</span>
+              </div>
+              <div class="profile-popover-row">
+                <span id="drive-status-badge" class="pill pill-muted">Drive: Bağlı Değil</span>
+              </div>
+              <div class="profile-popover-actions wrap">
+                <button id="btn-copy-id" type="button" class="btn btn-xs btn-primary">
+                  ID Kopyala
+                </button>
+                <button id="btn-profile-qr" type="button" class="btn btn-xs btn-secondary">
+                  QR Göster
+                </button>
+                <button id="btn-sign-out" type="button" class="btn btn-xs btn-danger">
+                  Çıkış Yap
+                </button>
+              </div>
+            </div>
+          </nav>
+
+          <!-- 2. COLLAPSIBLE & RESIZABLE PRIVATE REHBER SIDEBAR -->
+          <aside id="chat-sidebar">
+            <div class="sidebar-search-bar">
+              <div class="search-pill">
+                <span class="search-icon">⌕</span>
+                <input
+                  id="user-search-input"
+                  type="search"
+                  placeholder="Rehberde ara (Ctrl+K)..."
+                  autocomplete="off"
+                />
+              </div>
+              <button
+                id="btn-sidebar-add-contact"
+                type="button"
+                class="btn btn-xs btn-brand"
+                title="Rehbere Kişi Ekle"
+              >
+                + Ekle
+              </button>
+            </div>
+
+            <div class="sidebar-subbar">
+              <button
+                id="my-alchat-id-chip"
+                type="button"
+                class="my-id-copy-btn mono"
+                title="QR &amp; Davet Bağlantısı için tıklayın"
+              >
+                ID: yükleniyor...
+              </button>
+              <span id="sidebar-drive-dot" class="drive-mini-pill">Drive ✕</span>
+            </div>
+
+            <!-- WHATSAPP-STYLE FILTER PILLS + CUSTOM LISTS -->
+            <div id="filter-pills-bar" class="filter-pills-bar">
+              <button type="button" class="filter-pill active" data-filter="all">Tümü</button>
+              <button type="button" class="filter-pill" data-filter="unread">Okunmamış</button>
+              <button type="button" class="filter-pill" data-filter="favorites">Favoriler</button>
+              <button type="button" class="filter-pill" data-filter="groups">Gruplar</button>
+              <button type="button" class="filter-pill" data-filter="archived">Arşiv</button>
+              <span id="custom-lists-pills" class="row-gap"></span>
+              <button id="btn-add-custom-list" type="button" class="filter-pill filter-pill-add">
+                + Liste
+              </button>
+            </div>
+
+            <div class="sidebar-count-row">
+              <span>Sohbetler (<span id="users-count">0</span>)</span>
+              <span class="mono small muted">E2EE Yerel IDB</span>
+            </div>
+
+            <div id="users-list" class="users-list"></div>
+
+            <div class="sidebar-footer">
+              <button id="btn-collapse-sidebar" type="button" class="sakla-btn">
+                &lt; Sakla
+              </button>
+            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle" title="Sürükleyerek genişlet"></div>
+          </aside>
+
+          <!-- 3. MAIN CHAT AREA -->
+          <section id="chat-panel">
+            <div id="chat-empty" class="empty-state">
+              <div class="empty-card">
+                <svg class="alchat-logo" viewBox="0 0 64 64" aria-hidden="true">
+                  <circle cx="32" cy="32" r="29" fill="#14171f" stroke="#ffffff" stroke-width="2.5" />
+                  <path
+                    d="M17 43 L25 20 L32 35 L39 20 L47 43"
+                    fill="none"
+                    stroke="#e53935"
+                    stroke-width="4.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d="M20 43 L25 27 L32 40 L39 27 L44 43"
+                    fill="none"
+                    stroke="#ffffff"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                  <circle cx="32" cy="17" r="3" fill="#ffffff" />
+                </svg>
+                <h2>AL-Chat Gizli Rehber</h2>
+                <p class="muted small">
+                  Kayıtlı kişiler birbirini gizlilik nedeniyle doğrudan göremez. Konuşmak
+                  istediğiniz kişiyi <strong>İsim + AL-Chat ID</strong>, <strong>Telefon</strong>
+                  veya <strong>QR kod</strong> ile ekleyin ya da şifreli grup kurun.
+                </p>
+                <div class="row-gap">
+                  <button id="btn-empty-add-contact" type="button" class="btn btn-brand">
+                    + Rehbere Kişi Ekle
+                  </button>
+                  <button id="btn-empty-new-group" type="button" class="btn btn-secondary">
+                    👥 E2EE Grup Kur
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="chat-active" class="chat-active hidden">
+              <header class="chat-header">
+                <div class="chat-peer-info">
+                  <div id="peer-avatar" class="peer-avatar">?</div>
+                  <div class="min-w-0">
+                    <div class="chat-peer-title">
+                      <strong id="peer-name">Kişi</strong>
+                      <span id="peer-identifier" class="mono muted small"></span>
+                    </div>
+                    <div class="hash-row">
+                      <span id="peer-presence-text" class="presence-text small">Çevrimiçi</span>
+                      <button
+                        id="conv-hash-badge"
+                        type="button"
+                        class="hash-badge mono"
+                        title="60 Haneli E2EE Güvenlik Kodunu Doğrula"
+                      >
+                        🔐 Doğrula
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="chat-call-actions">
+                  <button
+                    id="btn-chat-search-toggle"
+                    type="button"
+                    class="call-circle-btn squircle"
+                    title="Yerel Sohbette Ara"
+                  >
+                    🔍
+                  </button>
+                  <button
+                    id="btn-voice-call"
+                    type="button"
+                    class="call-circle-btn"
+                    title="Sesli Arama"
+                  >
+                    📞
+                  </button>
+                  <button
+                    id="btn-video-call"
+                    type="button"
+                    class="call-circle-btn call-circle-video"
+                    title="Görüntülü Arama"
+                  >
+                    📹
+                  </button>
+                  <div class="menu-anchor">
+                    <button
+                      id="btn-chat-options"
+                      type="button"
+                      class="call-circle-btn squircle"
+                      title="Sohbet Seçenekleri"
+                    >
+                      ⋯
+                    </button>
+                    <div id="chat-options-popover" class="options-popover hidden">
+                      <button type="button" id="opt-pin-chat">📌 Sohbeti Sabitle / Çıkar</button>
+                      <button type="button" id="opt-mute-chat">🔇 Sessize Al / Aç</button>
+                      <button type="button" id="opt-archive-chat">📦 Arşivle / Yoksay</button>
+                      <button type="button" id="opt-assign-list">🏷 Özel Listeye Ekle</button>
+                      <div class="opt-divider"></div>
+                      <label class="opt-select-row">
+                        <span>⏱ Kaybolan Mesaj:</span>
+                        <select id="opt-disappearing-select">
+                          <option value="0">Kapalı</option>
+                          <option value="30">30 sn</option>
+                          <option value="300">5 dk</option>
+                          <option value="86400">24 sa</option>
+                        </select>
+                      </label>
+                      <button type="button" id="opt-manage-group" class="hidden">
+                        👥 Grup Üyelerini Yönet
+                      </button>
+                      <button type="button" id="opt-block-peer" class="danger-opt">
+                        🚫 Kişiyi Engelle / Aç
+                      </button>
+                      <button type="button" id="opt-clear-local">🧹 Yerel Mesajları Sil</button>
+                      <button type="button" id="opt-remove-contact" class="danger-opt">
+                        🗑 Rehberden / Gruptan Sil
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </header>
+
+              <!-- IN-CHAT LOCAL SEARCH BAR -->
+              <div id="chat-search-bar" class="chat-search-bar hidden">
+                <input
+                  id="chat-search-input"
+                  type="search"
+                  placeholder="Yerel IndexedDB sohbetinde ara..."
+                />
+                <span id="chat-search-count" class="mono small muted">0 sonuç</span>
+                <button id="btn-chat-search-close" type="button" class="btn btn-xs btn-secondary">
+                  ✕
+                </button>
+              </div>
+
+              <!-- STICKY PINNED MESSAGE BANNER -->
+              <div id="pinned-msg-banner" class="pinned-banner hidden">
+                <span class="small"><strong>📌 Sabitlenen:</strong> <span id="pinned-msg-text"></span></span>
+                <button id="btn-unpin-banner" type="button" class="btn btn-xs btn-secondary">
+                  Kaldır
+                </button>
+              </div>
+
+              <div id="messages-list" class="messages-list"></div>
+
+              <div class="receipt-legend">
+                <span>Okundu Bilgisi:</span>
+                <span><i class="legend-dot dot-sent"></i> Gönderildi (okunmadı)</span>
+                <span><i class="legend-dot dot-delivered"></i> Alındı</span>
+                <span><i class="legend-dot dot-read"></i> Okundu</span>
+              </div>
+
+              <!-- REPLY / EDIT CONTEXT BAR -->
+              <div id="composer-context-bar" class="composer-context-bar hidden">
+                <div class="min-w-0">
+                  <strong id="composer-context-title" class="small">Yanıtlanıyor</strong>
+                  <div id="composer-context-preview" class="muted small truncate"></div>
+                </div>
+                <button id="btn-cancel-context" type="button" class="btn btn-xs btn-secondary">
+                  ✕
+                </button>
+              </div>
+
+              <form id="message-form" class="composer-bar">
+                <div class="menu-anchor">
+                  <button
+                    id="btn-composer-plus"
+                    type="button"
+                    class="composer-icon-btn squircle"
+                    title="Fotoğraf, Anket, Grup, Drive"
+                  >
+                    +
+                  </button>
+                  <div id="composer-plus-menu" class="plus-popover hidden">
+                    <button type="button" id="act-send-image">📷 Fotoğraf Gönder (E2EE)</button>
+                    <button type="button" id="act-create-poll">📊 Anket Oluştur</button>
+                    <button type="button" id="act-schedule-msg">⏰ Zamanlı Mesaj Planla</button>
+                    <button type="button" id="act-create-group">👥 Yeni E2EE Grup</button>
+                    <button type="button" id="act-open-drive">☁ Drive Yedek / Ayarlar</button>
+                  </div>
+                  <input
+                    id="image-file-input"
+                    type="file"
+                    accept="image/*"
+                    class="hidden"
+                  />
+                </div>
+
+                <div class="emoji-wrap">
+                  <button
+                    id="btn-emoji-picker"
+                    type="button"
+                    class="composer-icon-btn"
+                    title="Emoji ekle"
+                  >
+                    ☺
+                  </button>
+                  <div id="emoji-popover" class="emoji-popover hidden">
+                    <button type="button" class="emoji-item">😀</button>
+                    <button type="button" class="emoji-item">😂</button>
+                    <button type="button" class="emoji-item">❤️</button>
+                    <button type="button" class="emoji-item">🔥</button>
+                    <button type="button" class="emoji-item">👍</button>
+                    <button type="button" class="emoji-item">🎉</button>
+                    <button type="button" class="emoji-item">🔐</button>
+                    <button type="button" class="emoji-item">📞</button>
+                  </div>
+                </div>
+
+                <input
+                  id="message-input"
+                  type="text"
+                  placeholder="Mesaj yazın (**kalın**, *italik*, `kod` destekli)..."
+                  autocomplete="off"
+                />
+
+                <button
+                  id="btn-voice-note"
+                  type="button"
+                  class="composer-icon-btn"
+                  title="Sesli Not Kaydet / Durdur"
+                >
+                  🎙
+                </button>
+                <button
+                  id="btn-send-msg"
+                  type="submit"
+                  class="composer-send-btn"
+                  title="Gönder"
+                >
+                  ➤
+                </button>
+              </form>
+            </div>
+          </section>
+        </section>
+
+        <!-- ADD CONTACT MODAL -->
+        <div id="add-contact-modal" class="modal-backdrop hidden">
+          <div class="modal-card modal-sm">
+            <div class="modal-header">
+              <strong>Rehbere Kişi Ekle</strong>
+              <button id="btn-close-add-contact" type="button" class="btn btn-xs btn-secondary">
+                Kapat ✕
+              </button>
+            </div>
+
+            <p class="muted small" style="margin: 0">
+              Telefon doğrulaması olmayan kişileri <strong>İsim + AL-Chat ID</strong> (ör.
+              <code>yiğitözkan#1B3a5</code>), telefon doğrulaması olanları ise doğrudan
+              <strong>İsim + Telefon Numarası</strong> ile ekleyin.
+            </p>
+
+            <div id="contact-error" class="auth-alert hidden" role="alert"></div>
+
+            <form id="add-contact-form" class="stack">
+              <label class="field-label">
+                <span>Rehber İsmi (Sizde görünecek ad)</span>
+                <input id="contact-name-input" type="text" placeholder="Örn: Yiğit" required />
+              </label>
+              <label class="field-label">
+                <span>AL-Chat ID veya Doğrulanmış Telefon</span>
+                <input
+                  id="contact-query-input"
+                  type="text"
+                  placeholder="yiğitözkan#1B3a5 veya +905551234567"
+                  required
+                />
+              </label>
+              <label id="contact-pin-wrap" class="field-label hidden">
+                <span>Bu hesap Kapı Anahtarı (PIN) ile korunuyor:</span>
+                <input
+                  id="contact-pin-input"
+                  type="password"
+                  placeholder="4–6 haneli PIN girin"
+                />
+              </label>
+              <button id="btn-save-contact" type="submit" class="btn btn-brand btn-full">
+                Rehbere Ekle
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- QR CODE & INVITE LINK MODAL -->
+        <div id="qr-modal" class="modal-backdrop hidden">
+          <div class="modal-card modal-sm">
+            <div class="modal-header">
+              <strong>QR Kod &amp; Davet Bağlantısı</strong>
+              <button id="btn-close-qr" type="button" class="btn btn-xs btn-secondary">
+                Kapat ✕
+              </button>
+            </div>
+            <div class="qr-stage">
+              <div id="qr-svg-container" class="qr-box"></div>
+              <code id="qr-alchat-id" class="id-chip">...</code>
+              <p class="muted small" style="margin: 0; text-align: center">
+                Karşı taraf bu QR kodu okutarak veya davet bağlantısını açarak sizi doğrudan
+                rehberine ekleyebilir.
+              </p>
+              <div class="row-gap">
+                <button id="btn-qr-copy-id" type="button" class="btn btn-xs btn-secondary">
+                  ID Kopyala
+                </button>
+                <button id="btn-qr-copy-link" type="button" class="btn btn-xs btn-brand">
+                  Davet Bağlantısını Kopyala
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- E2EE SECURITY CODE VERIFICATION MODAL -->
+        <div id="security-modal" class="modal-backdrop hidden">
+          <div class="modal-card modal-sm">
+            <div class="modal-header">
+              <strong>E2EE Anahtar Doğrulama</strong>
+              <button id="btn-close-security" type="button" class="btn btn-xs btn-secondary">
+                Kapat ✕
+              </button>
+            </div>
+            <p class="muted small" style="margin: 0">
+              İletişiminizin uçtan uca şifreli olduğunu doğrulamak için bu 60 haneli güvenlik
+              numarasını karşı tarafın ekranıyla karşılaştırın.
+            </p>
+            <div class="security-code-box">
+              <div class="small muted">60 Haneli Sohbet Güvenlik Kodu (Key Verification)</div>
+              <code id="security-code-60" class="security-digits"></code>
+            </div>
+            <div class="security-code-box">
+              <div class="small muted">30 Haneli Çağrı Gizlilik Kodu (DAVE Stili)</div>
+              <code id="security-code-30" class="security-digits"></code>
+            </div>
+            <div class="security-code-box">
+              <div class="small muted">SHA-256 Sohbet Özeti</div>
+              <code id="security-hash-full" class="mono small" style="word-break: break-all"></code>
+            </div>
+          </div>
+        </div>
+
+        <!-- CREATE POLL MODAL -->
+        <div id="poll-modal" class="modal-backdrop hidden">
+          <div class="modal-card modal-sm">
+            <div class="modal-header">
+              <strong>Anket Oluştur (E2EE)</strong>
+              <button id="btn-close-poll" type="button" class="btn btn-xs btn-secondary">
+                Kapat ✕
+              </button>
+            </div>
+            <form id="poll-form" class="stack">
+              <label class="field-label">
+                <span>Soru</span>
+                <input id="poll-question" type="text" placeholder="Toplantı saat kaçta?" required />
+              </label>
+              <label class="field-label">
+                <span>Seçenek 1</span>
+                <input id="poll-opt-1" type="text" placeholder="14:00" required />
+              </label>
+              <label class="field-label">
+                <span>Seçenek 2</span>
+                <input id="poll-opt-2" type="text" placeholder="16:00" required />
+              </label>
+              <label class="field-label">
+                <span>Seçenek 3 (isteğe bağlı)</span>
+                <input id="poll-opt-3" type="text" placeholder="18:00" />
+              </label>
+              <label class="checkbox-row">
+                <input id="poll-multi" type="checkbox" />
+                <span class="small">Çoklu seçime izin ver</span>
+              </label>
+              <button type="submit" class="btn btn-brand btn-full">Anketi Gönder</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- CREATE / MANAGE GROUP MODAL -->
+        <div id="group-modal" class="modal-backdrop hidden">
+          <div class="modal-card modal-sm">
+            <div class="modal-header">
+              <strong id="group-modal-title">Yeni E2EE Grup Oluştur</strong>
+              <button id="btn-close-group" type="button" class="btn btn-xs btn-secondary">
+                Kapat ✕
+              </button>
+            </div>
+            <form id="group-form" class="stack">
+              <label class="field-label">
+                <span>Grup Adı</span>
+                <input id="group-name-input" type="text" placeholder="Örn: AL-Chat Ekip" required />
+              </label>
+              <div class="field-label">
+                <span>Rehberden Üyeler Seçin:</span>
+                <div id="group-members-checklist" class="checklist-box"></div>
+              </div>
+              <button id="btn-save-group" type="submit" class="btn btn-brand btn-full">
+                Grubu Oluştur &amp; Anahtar Dağıt
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- SETTINGS MODAL (Tabbed: Görünüm / Kimlik & Gizlilik / Drive & Log) -->
+        <div id="settings-modal" class="modal-backdrop hidden">
+          <div class="modal-card">
+            <div class="modal-header">
+              <strong>AL-Chat Ayarları</strong>
+              <button id="btn-close-settings" type="button" class="btn btn-xs btn-secondary">
+                Kapat ✕
+              </button>
+            </div>
+
+            <div class="auth-tabs" role="tablist">
+              <button type="button" class="auth-tab active" data-settings-tab="appearance">
+                Görünüm &amp; Erişilebilirlik
+              </button>
+              <button type="button" class="auth-tab" data-settings-tab="identity">
+                Kimlik &amp; Gizlilik
+              </button>
+              <button type="button" class="auth-tab" data-settings-tab="drive">
+                Drive &amp; Geliştirici
+              </button>
+            </div>
+
+            <!-- TAB 1: APPEARANCE & ACCESSIBILITY -->
+            <div class="stack settings-panel" data-settings-panel="appearance">
+              <div class="modal-section">
+                <h3>Tema (Discord &amp; WhatsApp Standartları)</h3>
+                <div class="row-gap wrap" id="theme-buttons">
+                  <button type="button" class="btn btn-xs btn-secondary" data-set-theme="light">
+                    Light
+                  </button>
+                  <button type="button" class="btn btn-xs btn-secondary" data-set-theme="ash">
+                    Ash
+                  </button>
+                  <button type="button" class="btn btn-xs btn-secondary" data-set-theme="dark">
+                    Dark
+                  </button>
+                  <button type="button" class="btn btn-xs btn-secondary" data-set-theme="onyx">
+                    Onyx (OLED)
+                  </button>
+                  <button type="button" class="btn btn-xs btn-secondary" data-set-theme="system">
+                    Sistem
+                  </button>
+                </div>
+              </div>
+              <div class="modal-section">
+                <div class="row-between">
+                  <h3>Tema Galerisi (54 Tema)</h3>
+                  <span id="theme-gallery-count" class="muted small">10 / 54 gösteriliyor</span>
+                </div>
+                <div id="theme-gallery-grid" class="theme-gallery-grid"></div>
+                <button
+                  id="btn-toggle-themes"
+                  type="button"
+                  class="theme-toggle-divider"
+                  aria-expanded="false"
+                  title="Tüm 54 temayı göster / daralt"
+                >
+                  <span class="theme-toggle-arrow" aria-hidden="true">
+                    <svg viewBox="0 0 24 14" width="22" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="4 11 12 3 20 11"></polyline>
+                    </svg>
+                  </span>
+                  <span class="theme-toggle-line" aria-hidden="true"></span>
+                  <span id="theme-toggle-label" class="theme-toggle-caption">Tüm 54 Temayı Göster (44 daha)</span>
+                </button>
+              </div>
+
+              <div class="modal-section">
+                <h3>Arayüz Yoğunluğu</h3>
+                <div class="row-gap" id="density-buttons">
+                  <button type="button" class="btn btn-xs btn-secondary" data-set-density="compact">
+                    Compact
+                  </button>
+                  <button type="button" class="btn btn-xs btn-secondary" data-set-density="default">
+                    Default
+                  </button>
+                  <button type="button" class="btn btn-xs btn-secondary" data-set-density="spacious">
+                    Spacious
+                  </button>
+                </div>
+              </div>
+
+              <div class="modal-section">
+                <h3>Erişilebilirlik (WCAG 2.1)</h3>
+                <div class="color-grid">
+                  <label class="color-item">
+                    <span>Yazı Boyutu (<span id="font-size-val">14</span>px)</span>
+                    <input id="range-font-size" type="range" min="12" max="18" value="14" />
+                  </label>
+                  <label class="color-item">
+                    <span>Doygunluk (<span id="saturation-val">100</span>%)</span>
+                    <input id="range-saturation" type="range" min="40" max="100" value="100" />
+                  </label>
+                </div>
+                <label class="checkbox-row">
+                  <input id="chk-reduced-motion" type="checkbox" />
+                  <span class="small">Azaltılmış Hareket (Reduced Motion)</span>
+                </label>
+              </div>
+
+              <div class="modal-section">
+                <h3>Kişiselleştirilebilir Okundu Bilgisi &amp; Balon</h3>
+                <div class="color-grid">
+                  <label class="color-item">
+                    <span>Gönderildi</span>
+                    <input id="color-sent" type="color" value="#ef4444" />
+                  </label>
+                  <label class="color-item">
+                    <span>Alındı</span>
+                    <input id="color-delivered" type="color" value="#f8fafc" />
+                  </label>
+                  <label class="color-item">
+                    <span>Okundu</span>
+                    <input id="color-read" type="color" value="#22c55e" />
+                  </label>
+                  <label class="color-item">
+                    <span>Giden Balon</span>
+                    <input id="color-bubble" type="color" value="#242b38" />
+                  </label>
+                </div>
+                <button id="btn-reset-theme" type="button" class="btn btn-xs btn-secondary">
+                  Varsayılana Sıfırla
+                </button>
+              </div>
+            </div>
+
+            <!-- TAB 2: IDENTITY & PRIVACY -->
+            <div class="stack settings-panel hidden" data-settings-panel="identity">
+              <div class="modal-section">
+                <div class="row-between">
+                  <h3>Kullanıcı Adı &amp; AL-Chat ID</h3>
+                  <code id="settings-alchat-id" class="id-chip">-</code>
+                </div>
+                <form id="change-username-form" class="row-gap">
+                  <input
+                    id="settings-username-input"
+                    type="text"
+                    placeholder="Yeni kullanıcı adı"
+                    class="flex-1"
+                  />
+                  <button id="btn-change-username" type="submit" class="btn btn-primary">
+                    Yeni ID Al
+                  </button>
+                </form>
+              </div>
+
+              <div class="modal-section">
+                <div class="row-between">
+                  <h3>4 Haneli Kapı Anahtarı (Inbox PIN)</h3>
+                  <span id="pin-status-pill" class="pill pill-muted">Kapalı</span>
+                </div>
+                <form id="inbox-pin-form" class="row-gap">
+                  <input
+                    id="inbox-pin-input"
+                    type="password"
+                    inputmode="numeric"
+                    placeholder="4–6 haneli PIN (boş = kaldır)"
+                    class="flex-1"
+                  />
+                  <button type="submit" class="btn btn-secondary">Kaydet</button>
+                </form>
+              </div>
+
+              <div class="modal-section">
+                <h3>Gizlilik Kontrolleri</h3>
+                <label class="checkbox-row">
+                  <input id="chk-read-receipts" type="checkbox" checked />
+                  <span class="small">Okundu bilgisi gönder (Yeşil nokta)</span>
+                </label>
+                <label class="checkbox-row">
+                  <input id="chk-show-presence" type="checkbox" checked />
+                  <span class="small">Çevrimiçi / Son görülme durumunu paylaş</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- TAB 3: DRIVE & DEVELOPER -->
+            <div class="stack settings-panel hidden" data-settings-panel="drive">
+              <div class="modal-section">
+                <div class="row-between">
+                  <h3>Google Drive Yedekleme (appDataFolder)</h3>
+                  <span id="drive-status" class="pill pill-muted">Drive: Bağlı Değil</span>
+                </div>
+                <label class="field-label">
+                  <span>İsteğe Bağlı E2EE Yedek Parolası (PBKDF2 + AES-256-GCM)</span>
+                  <input
+                    id="drive-passphrase-input"
+                    type="password"
+                    placeholder="Boş bırakılırsa şifresiz JSON yedeklenir"
+                  />
+                </label>
+                <div class="row-gap wrap">
+                  <button id="btn-link-google" type="button" class="btn btn-secondary">
+                    Google Hesabı Bağla
+                  </button>
+                  <button id="btn-backup-drive" type="button" class="btn btn-primary">
+                    Drive'a Yedekle
+                  </button>
+                  <button id="btn-restore-drive" type="button" class="btn btn-secondary">
+                    Drive'dan Geri Yükle
+                  </button>
+                </div>
+              </div>
+
+              <div class="modal-section">
+                <div class="row-between">
+                  <h3>Geliştirici Araçları</h3>
+                  <button id="btn-modal-toggle-debug" type="button" class="btn btn-xs btn-secondary">
+                    Debug Logu Aç/Kapat
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCHEDULED MESSAGES (ZAMANLI MESAJLAR) MODAL -->
+        <div id="scheduler-modal" class="modal-backdrop hidden">
+          <div class="modal-card scheduler-modal-card">
+            <div class="modal-header">
+              <strong>Zamanlı Mesajlar (Otomatik Gönderim)</strong>
+              <button id="btn-close-scheduler" type="button" class="btn btn-xs btn-secondary">
+                Kapat ✕
+              </button>
+            </div>
+            <p class="muted small" style="margin: 0">
+              Seçili kişi veya E2EE gruplara belirttiğiniz tarih ve saatte (örn. 13:00) otomatik
+              şifreli mesaj gönderir. Uygulama sekmesi açıkken tam saatinde tetiklenir; kapalıyken
+              kaçırılanlar açılışta otomatik gönderilir.
+            </p>
+
+            <form id="sched-form" class="stack">
+              <div class="modal-section">
+                <div class="row-between">
+                  <h3>Hedef Kişiler ve Gruplar</h3>
+                  <button
+                    id="btn-sched-select-active"
+                    type="button"
+                    class="btn btn-xs btn-secondary"
+                  >
+                    Aktif Sohbeti Seç
+                  </button>
+                </div>
+                <div id="sched-targets-list" class="sched-targets-grid">
+                  <span class="muted small">Önce rehbere kişi ekleyin veya grup oluşturun.</span>
+                </div>
+              </div>
+
+              <div class="modal-section">
+                <h3>Gönderim Zamanı</h3>
+                <div class="sched-quick-row">
+                  <input id="sched-datetime" type="datetime-local" required />
+                  <button type="button" class="btn btn-xs btn-secondary" data-sched-preset="plus10s">
+                    +10 sn (Test)
+                  </button>
+                  <button type="button" class="btn btn-xs btn-secondary" data-sched-preset="plus1m">
+                    +1 dk
+                  </button>
+                  <button type="button" class="btn btn-xs btn-secondary" data-sched-preset="13:00">
+                    13:00
+                  </button>
+                  <button type="button" class="btn btn-xs btn-secondary" data-sched-preset="18:00">
+                    18:00
+                  </button>
+                </div>
+              </div>
+
+              <label class="field-label">
+                <span>Gönderilecek Mesaj</span>
+                <textarea
+                  id="sched-message"
+                  rows="3"
+                  placeholder="Örn: Saat 13:00 toplantı hatırlatması..."
+                  required
+                ></textarea>
+              </label>
+
+              <button id="btn-sched-submit" type="submit" class="btn btn-brand btn-full">
+                Zamanlı Mesaj Oluştur
+              </button>
+            </form>
+
+            <div class="modal-section">
+              <div class="row-between">
+                <h3>Planlanmış Mesajlar</h3>
+                <span id="sched-pending-summary" class="muted small">0 bekliyor</span>
+              </div>
+              <div id="sched-list" class="sched-list">
+                <span class="muted small">Henüz zamanlanmış mesaj yok.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACTIVE WEBRTC CALL OVERLAY -->
+        <div id="call-overlay" class="call-overlay hidden">
+          <div class="call-modal">
+            <div class="call-modal-header">
+              <strong id="call-peer-label">Arama</strong>
+              <span id="call-status-badge" class="pill pill-warn">bağlanıyor</span>
+            </div>
+
+            <div class="video-stage">
+              <video id="remote-video" autoplay playsinline></video>
+              <video id="local-video" autoplay muted playsinline></video>
+            </div>
+
+            <div class="call-controls">
+              <button id="btn-toggle-mute" type="button" class="btn btn-secondary">
+                Sessize Al
+              </button>
+              <button id="btn-toggle-video" type="button" class="btn btn-secondary glow-green">
+                Kamerayı Duraklat
+              </button>
+              <button id="btn-screen-share" type="button" class="btn btn-secondary">
+                Ekran Paylaş
+              </button>
+              <button id="btn-hangup" type="button" class="btn btn-danger">Kapat</button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- LIVE DEBUG LOG PANEL -->
+      <section id="debug-panel" class="collapsed">
+        <div class="debug-header">
+          <div class="row-gap">
+            <strong>Canlı Debug Log</strong>
+            <span class="mono muted small">
+              AUTH · CRYPTO · FIRESTORE · IDB · DRIVE · WEBRTC
+            </span>
+          </div>
+          <div class="row-gap">
+            <button id="btn-copy-logs" type="button" class="btn btn-xs btn-secondary">
+              Kopyala
+            </button>
+            <button id="btn-clear-logs" type="button" class="btn btn-xs btn-secondary">
+              Temizle
+            </button>
+            <button id="btn-toggle-logs" type="button" class="btn btn-xs btn-secondary">
+              Genişlet
+            </button>
+          </div>
+        </div>
+        <div id="debug-log" class="debug-log"></div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,389 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (AL-Chat Web — Modern Messaging Architecture)
+// ===============================================================
+//
+// Collection: users/{userId}
+//   - uid, displayName, username, alchatId, phoneVerified, phoneNumber, provider, updatedAt
+//   - Optional: lastActiveAt (number), showPresence (bool)
+//
+// Collection: handles/{handleKey}
+//   - handleKey, alchatId, uid, displayName, createdAt
+//   - Optional: pinHash (null | 64-char SHA-256 hex for 4-6 digit Inbox Gate PIN)
+//
+// Collection: phone_directory/{phone}
+//   - phone, uid, displayName, alchatId, createdAt
+//
+// Collection: ephemeral_messages/{docId}
+//   - messageId, conversationHash, senderUid, receiverUid, ciphertext (<= 131072), iv, createdAt
+//
+// Collection: ephemeral_receipts/{receiptId}
+//   - receiptId, messageId, conversationHash, senderUid, receiverUid, status, createdAt
+//
+// Collection: typing/{typingId}
+//   - typingId, conversationHash, senderUid, receiverUid, typing (bool), updatedAt (number)
+//
+// Collection: calls/{callId}
+//   - callId, callerUid, callerName, calleeUid, calleeName, mediaType, status,
+//     offer, answer, callerCandidates, calleeCandidates, createdAt
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isValidSdpMap(sdpObj) {
+      return sdpObj is map &&
+        sdpObj.keys().hasOnly(['type', 'sdp']) &&
+        sdpObj.keys().hasAll(['type', 'sdp']) &&
+        isNonEmptyString(sdpObj.type, 32) &&
+        isNonEmptyString(sdpObj.sdp, 32768);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data, userId) {
+      let allowed = [
+        'uid',
+        'displayName',
+        'username',
+        'alchatId',
+        'phoneVerified',
+        'phoneNumber',
+        'provider',
+        'updatedAt',
+        'lastActiveAt',
+        'showPresence'
+      ];
+      let required = [
+        'uid',
+        'displayName',
+        'username',
+        'alchatId',
+        'phoneVerified',
+        'phoneNumber',
+        'provider',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(required) &&
+        data.uid == userId &&
+        isNonEmptyString(data.uid, 128) &&
+        isNonEmptyString(data.displayName, 100) &&
+        isNonEmptyString(data.username, 40) &&
+        data.alchatId is string &&
+        data.alchatId.size() >= 3 &&
+        data.alchatId.size() <= 64 &&
+        data.phoneVerified is bool &&
+        (data.phoneNumber == null || isNonEmptyString(data.phoneNumber, 32)) &&
+        isNonEmptyString(data.provider, 64) &&
+        data.updatedAt is timestamp &&
+        (!('lastActiveAt' in data) || (data.lastActiveAt is number && data.lastActiveAt >= 0)) &&
+        (!('showPresence' in data) || data.showPresence is bool);
+    }
+
+    function isValidHandle(data, handleKey) {
+      let allowed = ['handleKey', 'alchatId', 'uid', 'displayName', 'createdAt', 'pinHash'];
+      let required = ['handleKey', 'alchatId', 'uid', 'displayName', 'createdAt'];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(required) &&
+        data.handleKey == handleKey &&
+        data.handleKey is string &&
+        data.handleKey.size() >= 3 &&
+        data.handleKey.size() <= 64 &&
+        data.alchatId is string &&
+        data.alchatId.size() >= 3 &&
+        data.alchatId.size() <= 64 &&
+        isNonEmptyString(data.uid, 128) &&
+        isNonEmptyString(data.displayName, 100) &&
+        data.createdAt is number &&
+        data.createdAt > 0 &&
+        (!('pinHash' in data) || data.pinHash == null ||
+          (data.pinHash is string && data.pinHash.size() == 64));
+    }
+
+    function isValidPhoneEntry(data, phone) {
+      let allowed = ['phone', 'uid', 'displayName', 'alchatId', 'createdAt'];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        data.phone == phone &&
+        data.phone is string &&
+        data.phone.size() >= 6 &&
+        data.phone.size() <= 32 &&
+        isNonEmptyString(data.uid, 128) &&
+        isNonEmptyString(data.displayName, 100) &&
+        data.alchatId is string &&
+        data.alchatId.size() >= 3 &&
+        data.alchatId.size() <= 64 &&
+        data.createdAt is number &&
+        data.createdAt > 0;
+    }
+
+    function isValidEphemeralMessage(data, docId) {
+      let allowed = [
+        'messageId',
+        'conversationHash',
+        'senderUid',
+        'receiverUid',
+        'ciphertext',
+        'iv',
+        'createdAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        data.messageId == docId &&
+        isNonEmptyString(data.messageId, 128) &&
+        data.conversationHash is string &&
+        data.conversationHash.size() == 64 &&
+        isNonEmptyString(data.senderUid, 128) &&
+        isNonEmptyString(data.receiverUid, 128) &&
+        isNonEmptyString(data.ciphertext, 131072) &&
+        isNonEmptyString(data.iv, 64) &&
+        data.createdAt is number &&
+        data.createdAt > 0;
+    }
+
+    function isValidReceipt(data, receiptId) {
+      let allowed = [
+        'receiptId',
+        'messageId',
+        'conversationHash',
+        'senderUid',
+        'receiverUid',
+        'status',
+        'createdAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        data.receiptId == receiptId &&
+        isNonEmptyString(data.receiptId, 128) &&
+        isNonEmptyString(data.messageId, 128) &&
+        data.conversationHash is string &&
+        data.conversationHash.size() == 64 &&
+        isNonEmptyString(data.senderUid, 128) &&
+        isNonEmptyString(data.receiverUid, 128) &&
+        data.status in ['delivered', 'read'] &&
+        data.createdAt is number &&
+        data.createdAt > 0;
+    }
+
+    function isValidTyping(data, typingId) {
+      let allowed = [
+        'typingId',
+        'conversationHash',
+        'senderUid',
+        'receiverUid',
+        'typing',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        data.typingId == typingId &&
+        isNonEmptyString(data.typingId, 160) &&
+        data.conversationHash is string &&
+        data.conversationHash.size() == 64 &&
+        isNonEmptyString(data.senderUid, 128) &&
+        isNonEmptyString(data.receiverUid, 128) &&
+        data.typing is bool &&
+        data.updatedAt is number &&
+        data.updatedAt > 0;
+    }
+
+    function isValidCallCreate(data, callId) {
+      let allowed = [
+        'callId',
+        'callerUid',
+        'callerName',
+        'calleeUid',
+        'calleeName',
+        'mediaType',
+        'status',
+        'offer',
+        'answer',
+        'callerCandidates',
+        'calleeCandidates',
+        'createdAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        data.callId == callId &&
+        isNonEmptyString(data.callId, 128) &&
+        isNonEmptyString(data.callerUid, 128) &&
+        isNonEmptyString(data.callerName, 200) &&
+        isNonEmptyString(data.calleeUid, 128) &&
+        isNonEmptyString(data.calleeName, 200) &&
+        data.mediaType in ['audio', 'video'] &&
+        data.status == 'ringing' &&
+        isValidSdpMap(data.offer) &&
+        data.answer == null &&
+        data.callerCandidates is list &&
+        data.callerCandidates.size() <= 100 &&
+        data.calleeCandidates is list &&
+        data.calleeCandidates.size() <= 100 &&
+        data.createdAt is number &&
+        data.createdAt > 0;
+    }
+
+    function isValidCallUpdate(data) {
+      let allowed = [
+        'callId',
+        'callerUid',
+        'callerName',
+        'calleeUid',
+        'calleeName',
+        'mediaType',
+        'status',
+        'offer',
+        'answer',
+        'callerCandidates',
+        'calleeCandidates',
+        'createdAt'
+      ];
+      let immutable = [
+        'callId',
+        'callerUid',
+        'callerName',
+        'calleeUid',
+        'calleeName',
+        'mediaType',
+        'offer',
+        'createdAt'
+      ];
+      return hasOnlyAllowedFields(allowed) &&
+        hasRequiredFields(allowed) &&
+        areImmutableFieldsUnchanged(immutable) &&
+        data.status in ['ringing', 'answered', 'rejected', 'ended'] &&
+        (data.answer == null || isValidSdpMap(data.answer)) &&
+        data.callerCandidates is list &&
+        data.callerCandidates.size() <= 100 &&
+        data.calleeCandidates is list &&
+        data.calleeCandidates.size() <= 100;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidUser(request.resource.data, userId);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data, userId) &&
+        request.resource.data.uid == resource.data.uid;
+      allow delete: if isOwner(userId);
+    }
+
+    match /handles/{handleKey} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create: if isAuthenticated() &&
+        request.resource.data.uid == request.auth.uid &&
+        isValidHandle(request.resource.data, handleKey);
+      allow update: if isAuthenticated() &&
+        resource.data.uid == request.auth.uid &&
+        request.resource.data.uid == resource.data.uid &&
+        isValidHandle(request.resource.data, handleKey);
+      allow delete: if isAuthenticated() &&
+        resource.data.uid == request.auth.uid;
+    }
+
+    match /phone_directory/{phone} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+      allow create, update: if isAuthenticated() &&
+        request.auth.token.phone_number == phone &&
+        request.resource.data.uid == request.auth.uid &&
+        isValidPhoneEntry(request.resource.data, phone);
+      allow delete: if isAuthenticated() &&
+        resource.data.uid == request.auth.uid;
+    }
+
+    match /ephemeral_messages/{docId} {
+      allow create: if isAuthenticated() &&
+        request.resource.data.senderUid == request.auth.uid &&
+        isValidEphemeralMessage(request.resource.data, docId);
+      allow get: if isAuthenticated() &&
+        (resource == null || resource.data.receiverUid == request.auth.uid);
+      allow list, delete: if isAuthenticated() &&
+        resource.data.receiverUid == request.auth.uid;
+      allow update: if false;
+    }
+
+    match /ephemeral_receipts/{receiptId} {
+      allow create: if isAuthenticated() &&
+        request.resource.data.senderUid == request.auth.uid &&
+        isValidReceipt(request.resource.data, receiptId);
+      allow get: if isAuthenticated() &&
+        (resource == null || resource.data.receiverUid == request.auth.uid);
+      allow list, delete: if isAuthenticated() &&
+        resource.data.receiverUid == request.auth.uid;
+      allow update: if false;
+    }
+
+    match /typing/{typingId} {
+      allow create, update: if isAuthenticated() &&
+        request.resource.data.senderUid == request.auth.uid &&
+        isValidTyping(request.resource.data, typingId);
+      allow get, list: if isAuthenticated() &&
+        (resource == null ||
+         resource.data.receiverUid == request.auth.uid ||
+         resource.data.senderUid == request.auth.uid);
+      allow delete: if isAuthenticated() &&
+        (resource.data.senderUid == request.auth.uid ||
+         resource.data.receiverUid == request.auth.uid);
+    }
+
+    match /calls/{callId} {
+      allow create: if isAuthenticated() &&
+        request.resource.data.callerUid == request.auth.uid &&
+        isValidCallCreate(request.resource.data, callId);
+      allow get: if isAuthenticated() &&
+        (resource == null ||
+         resource.data.callerUid == request.auth.uid ||
+         resource.data.calleeUid == request.auth.uid);
+      allow list, delete: if isAuthenticated() &&
+        (resource.data.callerUid == request.auth.uid ||
+         resource.data.calleeUid == request.auth.uid);
+      allow update: if isAuthenticated() &&
+        (resource.data.callerUid == request.auth.uid ||
+         resource.data.calleeUid == request.auth.uid) &&
+        isValidCallUpdate(request.resource.data);
+    }
+  }
+}
