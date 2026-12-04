@@ -9,9 +9,20 @@
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%2314171f' stroke='%23ffffff' stroke-width='3'/%3E%3Cpath d='M17 43 L25 20 L32 35 L39 20 L47 43' fill='none' stroke='%23e53935' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='17' r='3.5' fill='%23ffffff'/%3E%3C/svg%3E"
     />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
     <div id="app-shell">
+      <div class="ambient-backdrop" aria-hidden="true">
+        <span class="ambient-orb orb-1"></span>
+        <span class="ambient-orb orb-2"></span>
+        <span class="ambient-orb orb-3"></span>
+      </div>
       <div id="config-warning" class="banner banner-warn hidden">
         Firebase config placeholders detected in <code>src/firebase-config.js</code>.
       </div>
@@ -31,134 +42,181 @@
       <main id="workspace">
         <!-- AUTH SCREEN -->
         <section id="auth-view" class="auth-screen">
-          <div class="auth-card">
-            <div class="auth-brand">
-              <svg class="alchat-logo" viewBox="0 0 64 64" aria-label="AL-Chat Logo">
-                <circle cx="32" cy="32" r="29" fill="#14171f" stroke="#ffffff" stroke-width="2.5" />
-                <path
-                  d="M17 43 L25 20 L32 35 L39 20 L47 43"
-                  fill="none"
-                  stroke="#e53935"
-                  stroke-width="4.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-                <path
-                  d="M20 43 L25 27 L32 40 L39 27 L44 43"
-                  fill="none"
-                  stroke="#ffffff"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-                <circle cx="32" cy="17" r="3" fill="#ffffff" />
-              </svg>
-              <div>
-                <h1>AL-Chat</h1>
-                <p class="muted small">Uç odaklı E2EE mesajlaşma, gizli rehber &amp; WebRTC</p>
+          <div class="auth-stage">
+            <div class="auth-hero">
+              <div class="hero-status-pill">
+                <span class="hero-status-dot" aria-hidden="true"></span>
+                <span>Uçtan Uca Şifreli · E2EE Web</span>
               </div>
-            </div>
 
-            <div id="auth-error" class="auth-alert hidden" role="alert"></div>
-
-            <div class="auth-tabs" role="tablist">
-              <button type="button" class="auth-tab active" data-auth-tab="email">
-                E-posta
-              </button>
-              <button type="button" class="auth-tab" data-auth-tab="google">
-                Google + Drive
-              </button>
-              <button type="button" class="auth-tab" data-auth-tab="phone">
-                Telefon OTP
-              </button>
-            </div>
-
-            <!-- EMAIL TAB -->
-            <form id="email-form" class="stack auth-panel" data-auth-panel="email">
-              <label class="field-label">
-                <span>Kullanıcı Adı (Kayıt olurken AL-Chat ID'niz olur)</span>
-                <input
-                  id="email-display-name"
-                  type="text"
-                  placeholder="Örn: yiğitözkan"
-                  autocomplete="username"
-                />
-              </label>
-              <div id="username-id-preview" class="id-preview-pill mono small">
-                Önizleme ID: yiğitözkan#<span class="tag-highlight">1B3a5</span> (rastgele müsait etiket atanır)
+              <div class="auth-brand">
+                <div class="logo-medallion">
+                  <svg class="alchat-logo" viewBox="0 0 64 64" aria-label="AL-Chat Logo">
+                    <circle cx="32" cy="32" r="29" fill="#14171f" stroke="#ffffff" stroke-width="2.5" />
+                    <path
+                      d="M17 43 L25 20 L32 35 L39 20 L47 43"
+                      fill="none"
+                      stroke="#e53935"
+                      stroke-width="4.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <path
+                      d="M20 43 L25 27 L32 40 L39 27 L44 43"
+                      fill="none"
+                      stroke="#ffffff"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <circle cx="32" cy="17" r="3" fill="#ffffff" />
+                  </svg>
+                </div>
+                <div>
+                  <h1 class="hero-title">AL-Chat</h1>
+                  <p class="hero-subtitle">Uç odaklı E2EE mesajlaşma, gizli rehber &amp; WebRTC</p>
+                </div>
               </div>
-              <label class="field-label">
-                <span>E-posta</span>
-                <input
-                  id="email-input"
-                  type="email"
-                  placeholder="ornek@alchat.test"
-                  required
-                  autocomplete="email"
-                />
-              </label>
-              <label class="field-label">
-                <span>Şifre (en az 6 karakter)</span>
-                <input
-                  id="password-input"
-                  type="password"
-                  placeholder="••••••"
-                  required
-                  autocomplete="current-password"
-                />
-              </label>
-              <div class="row-gap">
-                <button id="btn-email-signin" type="submit" class="btn btn-primary flex-1">
-                  Giriş Yap
-                </button>
-                <button id="btn-email-signup" type="button" class="btn btn-brand flex-1">
-                  Kayıt Ol
-                </button>
-              </div>
-            </form>
 
-            <!-- GOOGLE TAB -->
-            <div class="stack auth-panel hidden" data-auth-panel="google">
-              <p class="muted small">
-                Google ile giriş yaptığınızda benzersiz AL-Chat ID atanır ve gizli
-                <code>drive.appdata</code> yedekleme izni alınır.
+              <p class="hero-lead">
+                Kayıtlı kullanıcıların birbirini göremediği sıfır-iz rehber mimarisi, cihaz içi
+                anahtar doğrulaması ve şeffaf Liquid Glass deneyimiyle güvenli iletişim.
               </p>
-              <button id="btn-google-signin" type="button" class="btn btn-brand btn-full">
-                Google ile Devam Et (Drive Senkronizasyonu)
-              </button>
+
+              <div class="hero-features">
+                <div class="glass-feature-card">
+                  <span class="feature-icon" aria-hidden="true">🔐</span>
+                  <div>
+                    <strong>E2EE + 60 Haneli Doğrulama</strong>
+                    <p>Cihazlar arası uçtan uca şifreleme ve 60 haneli anahtar karşılaştırması.</p>
+                  </div>
+                </div>
+                <div class="glass-feature-card">
+                  <span class="feature-icon" aria-hidden="true">🛡</span>
+                  <div>
+                    <strong>Gizli Rehber &amp; Kapı PIN'i</strong>
+                    <p>AL-Chat ID, telefon veya QR ile davet; 4–6 haneli Inbox PIN koruması.</p>
+                  </div>
+                </div>
+                <div class="glass-feature-card">
+                  <span class="feature-icon" aria-hidden="true">⚡</span>
+                  <div>
+                    <strong>WebRTC Sesli &amp; Görüntülü + Drive Yedek</strong>
+                    <p>Düşük gecikmeli şifreli aramalar ve AES-256-GCM Drive yedekleme.</p>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <!-- PHONE TAB -->
-            <div class="stack auth-panel hidden" data-auth-panel="phone">
-              <label class="field-label">
-                <span>Kullanıcı Adı (isteğe bağlı)</span>
-                <input id="phone-display-name" type="text" placeholder="Örn: yiğitözkan" />
-              </label>
-              <label class="field-label">
-                <span>Telefon Numarası (E.164)</span>
-                <div class="row-gap">
+            <div class="auth-card">
+              <div class="auth-card-head">
+                <h2>Hesabınıza Erişin</h2>
+                <p class="muted small">
+                  E-posta, Google Drive senkronizasyonu veya Telefon OTP ile devam edin.
+                </p>
+              </div>
+
+              <div id="auth-error" class="auth-alert hidden" role="alert"></div>
+
+              <div class="auth-tabs" role="tablist">
+                <button type="button" class="auth-tab active" data-auth-tab="email">
+                  E-posta
+                </button>
+                <button type="button" class="auth-tab" data-auth-tab="google">
+                  Google + Drive
+                </button>
+                <button type="button" class="auth-tab" data-auth-tab="phone">
+                  Telefon OTP
+                </button>
+              </div>
+
+              <!-- EMAIL TAB -->
+              <form id="email-form" class="stack auth-panel" data-auth-panel="email">
+                <label class="field-label">
+                  <span>Kullanıcı Adı (Kayıt olurken AL-Chat ID'niz olur)</span>
                   <input
-                    id="phone-input"
-                    type="tel"
-                    placeholder="+905551234567"
-                    class="flex-1"
+                    id="email-display-name"
+                    type="text"
+                    placeholder="Örn: yiğitözkan"
+                    autocomplete="username"
                   />
-                  <button id="btn-send-otp" type="button" class="btn btn-primary">
-                    Kod Gönder
+                </label>
+                <div id="username-id-preview" class="id-preview-pill mono small">
+                  Önizleme ID: yiğitözkan#<span class="tag-highlight">1B3a5</span> (rastgele müsait etiket atanır)
+                </div>
+                <label class="field-label">
+                  <span>E-posta</span>
+                  <input
+                    id="email-input"
+                    type="email"
+                    placeholder="ornek@alchat.test"
+                    required
+                    autocomplete="email"
+                  />
+                </label>
+                <label class="field-label">
+                  <span>Şifre (en az 6 karakter)</span>
+                  <input
+                    id="password-input"
+                    type="password"
+                    placeholder="••••••"
+                    required
+                    autocomplete="current-password"
+                  />
+                </label>
+                <div class="row-gap">
+                  <button id="btn-email-signin" type="submit" class="btn btn-primary flex-1">
+                    Giriş Yap
+                  </button>
+                  <button id="btn-email-signup" type="button" class="btn btn-brand flex-1">
+                    Kayıt Ol
                   </button>
                 </div>
-              </label>
-              <div id="recaptcha-container"></div>
-              <div id="otp-step" class="row-gap hidden">
-                <input
-                  id="otp-input"
-                  type="text"
-                  placeholder="6 haneli kod"
-                  class="flex-1"
-                />
-                <button id="btn-verify-otp" type="button" class="btn btn-success">
-                  Doğrula
+              </form>
+
+              <!-- GOOGLE TAB -->
+              <div class="stack auth-panel hidden" data-auth-panel="google">
+                <p class="muted small">
+                  Google ile giriş yaptığınızda benzersiz AL-Chat ID atanır ve gizli
+                  <code>drive.appdata</code> yedekleme izni alınır.
+                </p>
+                <button id="btn-google-signin" type="button" class="btn btn-brand btn-full">
+                  Google ile Devam Et (Drive Senkronizasyonu)
                 </button>
+              </div>
+
+              <!-- PHONE TAB -->
+              <div class="stack auth-panel hidden" data-auth-panel="phone">
+                <label class="field-label">
+                  <span>Kullanıcı Adı (isteğe bağlı)</span>
+                  <input id="phone-display-name" type="text" placeholder="Örn: yiğitözkan" />
+                </label>
+                <label class="field-label">
+                  <span>Telefon Numarası (E.164)</span>
+                  <div class="row-gap">
+                    <input
+                      id="phone-input"
+                      type="tel"
+                      placeholder="+905551234567"
+                      class="flex-1"
+                    />
+                    <button id="btn-send-otp" type="button" class="btn btn-primary">
+                      Kod Gönder
+                    </button>
+                  </div>
+                </label>
+                <div id="recaptcha-container"></div>
+                <div id="otp-step" class="row-gap hidden">
+                  <input
+                    id="otp-input"
+                    type="text"
+                    placeholder="6 haneli kod"
+                    class="flex-1"
+                  />
+                  <button id="btn-verify-otp" type="button" class="btn btn-success">
+                    Doğrula
+                  </button>
+                </div>
               </div>
             </div>
           </div>
