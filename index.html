@@ -76,16 +76,25 @@
             <!-- EMAIL TAB -->
             <form id="email-form" class="stack auth-panel" data-auth-panel="email">
               <label class="field-label">
-                <span>Kullanıcı Adı (Kayıt olurken AL-Chat ID'niz olur)</span>
+                <span>Görünen Ad (Rehberde ve gruplarda görünecek ad)</span>
                 <input
                   id="email-display-name"
                   type="text"
-                  placeholder="Örn: yiğitözkan"
+                  placeholder="Örn: Yiğit Özkan"
+                  autocomplete="name"
+                />
+              </label>
+              <label class="field-label">
+                <span>Kullanıcı Adı (Kişilerin sizi eklemesi için benzersiz ad)</span>
+                <input
+                  id="email-username-input"
+                  type="text"
+                  placeholder="Örn: yigitozkan"
                   autocomplete="username"
                 />
               </label>
               <div id="username-id-preview" class="id-preview-pill mono small">
-                Önizleme ID: yiğitözkan#<span class="tag-highlight">1B3a5</span> (rastgele müsait etiket atanır)
+                Kullanıcı Adı: <span class="tag-highlight">@yigitozkan</span>
               </div>
               <label class="field-label">
                 <span>E-posta</span>
@@ -120,7 +129,7 @@
             <!-- GOOGLE TAB -->
             <div class="stack auth-panel hidden" data-auth-panel="google">
               <p class="muted small">
-                Google ile giriş yaptığınızda benzersiz AL-Chat ID atanır ve gizli
+                Google ile giriş yaptığınızda Görünen Ad ve benzersiz Kullanıcı Adı (@kullaniciadi) atanır ve gizli
                 <code>drive.appdata</code> yedekleme izni alınır.
               </p>
               <button id="btn-google-signin" type="button" class="btn btn-brand btn-full">
@@ -131,8 +140,12 @@
             <!-- PHONE TAB -->
             <div class="stack auth-panel hidden" data-auth-panel="phone">
               <label class="field-label">
+                <span>Görünen Ad (isteğe bağlı)</span>
+                <input id="phone-display-name" type="text" placeholder="Örn: Yiğit Özkan" />
+              </label>
+              <label class="field-label">
                 <span>Kullanıcı Adı (isteğe bağlı)</span>
-                <input id="phone-display-name" type="text" placeholder="Örn: yiğitözkan" />
+                <input id="phone-username-input" type="text" placeholder="Örn: yigitozkan" />
               </label>
               <label class="field-label">
                 <span>Telefon Numarası (E.164)</span>
@@ -173,7 +186,7 @@
                 id="btn-profile-menu"
                 type="button"
                 class="rail-avatar-btn"
-                title="Profil, AL-Chat ID ve Çıkış"
+                title="Profil, Kullanıcı Adı ve Çıkış"
               >
                 <span id="rail-user-initials">?</span>
               </button>
@@ -281,7 +294,7 @@
               </div>
               <div class="profile-popover-actions wrap">
                 <button id="btn-copy-id" type="button" class="btn btn-xs btn-primary">
-                  ID Kopyala
+                  Kullanıcı Adını Kopyala
                 </button>
                 <button id="btn-profile-qr" type="button" class="btn btn-xs btn-secondary">
                   QR Göster
@@ -322,7 +335,7 @@
                 class="my-id-copy-btn mono"
                 title="QR &amp; Davet Bağlantısı için tıklayın"
               >
-                ID: yükleniyor...
+                @yükleniyor...
               </button>
               <span id="sidebar-drive-dot" class="drive-mini-pill">Drive ✕</span>
             </div>
@@ -382,8 +395,9 @@
                 <h2>AL-Chat Gizli Rehber</h2>
                 <p class="muted small">
                   Kayıtlı kişiler birbirini gizlilik nedeniyle doğrudan göremez. Konuşmak
-                  istediğiniz kişiyi <strong>İsim + AL-Chat ID</strong>, <strong>Telefon</strong>
-                  veya <strong>QR kod</strong> ile ekleyin ya da şifreli grup kurun.
+                  istediğiniz kişiyi <strong>Kullanıcı Adı</strong> (ör. <code>@yigitozkan</code>)
+                  veya <strong>QR kod</strong> ile rehberinize ekleyin; rehberde ve gruplarda
+                  kişinin Görünen Adı görünür.
                 </p>
                 <div class="row-gap">
                   <button id="btn-empty-add-contact" type="button" class="btn btn-brand">
@@ -609,24 +623,19 @@
             </div>
 
             <p class="muted small" style="margin: 0">
-              Telefon doğrulaması olmayan kişileri <strong>İsim + AL-Chat ID</strong> (ör.
-              <code>yiğitözkan#1B3a5</code>), telefon doğrulaması olanları ise doğrudan
-              <strong>İsim + Telefon Numarası</strong> ile ekleyin.
+              Eklemek istediğiniz kişinin <strong>Kullanıcı Adını</strong> girin. Kişi
+              rehberinizde kendi <strong>Görünen Adı</strong> ile görünecektir.
             </p>
 
             <div id="contact-error" class="auth-alert hidden" role="alert"></div>
 
             <form id="add-contact-form" class="stack">
               <label class="field-label">
-                <span>Rehber İsmi (Sizde görünecek ad)</span>
-                <input id="contact-name-input" type="text" placeholder="Örn: Yiğit" required />
-              </label>
-              <label class="field-label">
-                <span>AL-Chat ID veya Doğrulanmış Telefon</span>
+                <span>Kullanıcı Adı</span>
                 <input
                   id="contact-query-input"
                   type="text"
-                  placeholder="yiğitözkan#1B3a5 veya +905551234567"
+                  placeholder="Örn: @yigitozkan veya yigitozkan"
                   required
                 />
               </label>
@@ -663,7 +672,7 @@
               </p>
               <div class="row-gap">
                 <button id="btn-qr-copy-id" type="button" class="btn btn-xs btn-secondary">
-                  ID Kopyala
+                  Kullanıcı Adını Kopyala
                 </button>
                 <button id="btn-qr-copy-link" type="button" class="btn btn-xs btn-brand">
                   Davet Bağlantısını Kopyala
@@ -889,9 +898,26 @@
 
             <!-- TAB 2: IDENTITY & PRIVACY -->
             <div class="stack settings-panel hidden" data-settings-panel="identity">
+              <div id="identity-feedback" class="auth-alert hidden" role="status"></div>
+
+              <div class="modal-section">
+                <h3>Görünen Ad (Rehberde ve gruplarda görünen adınız)</h3>
+                <form id="change-display-name-form" class="row-gap">
+                  <input
+                    id="settings-display-name-input"
+                    type="text"
+                    placeholder="Görünen adınız"
+                    class="flex-1"
+                  />
+                  <button id="btn-change-display-name" type="submit" class="btn btn-primary">
+                    Kaydet
+                  </button>
+                </form>
+              </div>
+
               <div class="modal-section">
                 <div class="row-between">
-                  <h3>Kullanıcı Adı &amp; AL-Chat ID</h3>
+                  <h3>Kullanıcı Adı</h3>
                   <code id="settings-alchat-id" class="id-chip">-</code>
                 </div>
                 <form id="change-username-form" class="row-gap">
@@ -902,7 +928,7 @@
                     class="flex-1"
                   />
                   <button id="btn-change-username" type="submit" class="btn btn-primary">
-                    Yeni ID Al
+                    Güncelle
                   </button>
                 </form>
               </div>

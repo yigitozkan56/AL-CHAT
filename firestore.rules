@@ -9,11 +9,11 @@ rules_version = '2';
 //   - Optional: lastActiveAt (number), showPresence (bool)
 //
 // Collection: handles/{handleKey}
-//   - handleKey, alchatId, uid, displayName, createdAt
+//   - handleKey, username, alchatId, uid, displayName, createdAt
 //   - Optional: pinHash (null | 64-char SHA-256 hex for 4-6 digit Inbox Gate PIN)
 //
 // Collection: phone_directory/{phone}
-//   - phone, uid, displayName, alchatId, createdAt
+//   - phone, uid, displayName, username, alchatId, createdAt
 //
 // Collection: ephemeral_messages/{docId}
 //   - messageId, conversationHash, senderUid, receiverUid, ciphertext (<= 131072), iv, createdAt
@@ -119,14 +119,16 @@ service cloud.firestore {
     }
 
     function isValidHandle(data, handleKey) {
-      let allowed = ['handleKey', 'alchatId', 'uid', 'displayName', 'createdAt', 'pinHash'];
-      let required = ['handleKey', 'alchatId', 'uid', 'displayName', 'createdAt'];
+      let allowed = ['handleKey', 'username', 'alchatId', 'uid', 'displayName', 'createdAt', 'pinHash'];
+      let required = ['handleKey', 'username', 'alchatId', 'uid', 'displayName', 'createdAt'];
       return hasOnlyAllowedFields(allowed) &&
         hasRequiredFields(required) &&
         data.handleKey == handleKey &&
         data.handleKey is string &&
         data.handleKey.size() >= 3 &&
         data.handleKey.size() <= 64 &&
+        data.username == handleKey &&
+        isNonEmptyString(data.username, 40) &&
         data.alchatId is string &&
         data.alchatId.size() >= 3 &&
         data.alchatId.size() <= 64 &&
@@ -139,15 +141,17 @@ service cloud.firestore {
     }
 
     function isValidPhoneEntry(data, phone) {
-      let allowed = ['phone', 'uid', 'displayName', 'alchatId', 'createdAt'];
+      let allowed = ['phone', 'uid', 'displayName', 'username', 'alchatId', 'createdAt'];
+      let required = ['phone', 'uid', 'displayName', 'alchatId', 'createdAt'];
       return hasOnlyAllowedFields(allowed) &&
-        hasRequiredFields(allowed) &&
+        hasRequiredFields(required) &&
         data.phone == phone &&
         data.phone is string &&
         data.phone.size() >= 6 &&
         data.phone.size() <= 32 &&
         isNonEmptyString(data.uid, 128) &&
         isNonEmptyString(data.displayName, 100) &&
+        (!('username' in data) || isNonEmptyString(data.username, 40)) &&
         data.alchatId is string &&
         data.alchatId.size() >= 3 &&
         data.alchatId.size() <= 64 &&

@@ -112,7 +112,7 @@ export class CallManager {
     this.pendingRemoteCandidates = [];
 
     const peerLabel =
-      peerUser.customName || peerUser.displayName || peerUser.alchatId || peerUser.uid;
+      peerUser.displayName || peerUser.username || peerUser.alchatId || peerUser.uid;
 
     this.onCallStateChange?.({
       state: 'calling',

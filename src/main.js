@@ -1,6 +1,7 @@
 import './styles.css';
 import QRCode from 'qrcode';
 import {
+  changeDisplayName,
   changeUsername,
   ensureUserProfile,
   fetchUserProfileByUid,
@@ -83,11 +84,13 @@ const el = {
   btnGoogleSignin: document.getElementById('btn-google-signin'),
   emailForm: document.getElementById('email-form'),
   emailDisplayName: document.getElementById('email-display-name'),
+  emailUsernameInput: document.getElementById('email-username-input'),
   usernameIdPreview: document.getElementById('username-id-preview'),
   emailInput: document.getElementById('email-input'),
   passwordInput: document.getElementById('password-input'),
   btnEmailSignup: document.getElementById('btn-email-signup'),
   phoneDisplayName: document.getElementById('phone-display-name'),
+  phoneUsernameInput: document.getElementById('phone-username-input'),
   phoneInput: document.getElementById('phone-input'),
   btnSendOtp: document.getElementById('btn-send-otp'),
   otpStep: document.getElementById('otp-step'),
@@ -183,7 +186,6 @@ const el = {
   btnCloseAddContact: document.getElementById('btn-close-add-contact'),
   contactError: document.getElementById('contact-error'),
   addContactForm: document.getElementById('add-contact-form'),
-  contactNameInput: document.getElementById('contact-name-input'),
   contactQueryInput: document.getElementById('contact-query-input'),
   contactPinWrap: document.getElementById('contact-pin-wrap'),
   contactPinInput: document.getElementById('contact-pin-input'),
@@ -232,6 +234,9 @@ const el = {
   colorRead: document.getElementById('color-read'),
   colorBubble: document.getElementById('color-bubble'),
   btnResetTheme: document.getElementById('btn-reset-theme'),
+  identityFeedback: document.getElementById('identity-feedback'),
+  changeDisplayNameForm: document.getElementById('change-display-name-form'),
+  settingsDisplayNameInput: document.getElementById('settings-display-name-input'),
   settingsAlchatId: document.getElementById('settings-alchat-id'),
   changeUsernameForm: document.getElementById('change-username-form'),
   settingsUsernameInput: document.getElementById('settings-username-input'),
@@ -371,8 +376,8 @@ function clearContactError() {
 }
 
 function updateUsernamePreview() {
-  const clean = sanitizeUsername(el.emailDisplayName.value || 'yiğitözkan');
-  el.usernameIdPreview.innerHTML = `Önizleme ID: ${clean}#<span class="tag-highlight">1B3a5</span> (rastgele müsait etiket atanır)`;
+  const clean = sanitizeUsername(el.emailUsernameInput?.value || '') || 'yigitozkan';
+  el.usernameIdPreview.innerHTML = `Kullanıcı Adı: <span class="tag-highlight">@${clean}</span>`;
 }
 
 function resolveThemeName(themeChoice) {
@@ -560,16 +565,20 @@ function renderProfileIdentity() {
   if (!user) return;
 
   const displayName = prof?.displayName || user.displayName || 'Kullanıcı';
-  const alchatId = prof?.alchatId || '...';
+  const usernameHandle =
+    prof?.alchatId || (prof?.username ? `@${prof.username}` : '...');
 
   el.userName.textContent = displayName;
-  el.userAlchatId.textContent = alchatId;
+  el.userAlchatId.textContent = usernameHandle;
   el.userMeta.textContent = user.phoneNumber
     ? `${user.phoneNumber} · ${user.uid.slice(0, 8)}`
     : `uid: ${user.uid.slice(0, 10)}`;
   el.railUserInitials.textContent = getInitials(displayName);
-  el.myAlchatIdChip.textContent = `ID: ${alchatId}`;
-  el.settingsAlchatId.textContent = alchatId;
+  el.myAlchatIdChip.textContent = usernameHandle;
+  el.settingsAlchatId.textContent = usernameHandle;
+  if (el.settingsDisplayNameInput) {
+    el.settingsDisplayNameInput.value = displayName;
+  }
   el.settingsUsernameInput.value = prof?.username || '';
   el.pinStatusPill.textContent = prof?.pinHash ? 'PIN Aktif' : 'Kapalı';
   el.pinStatusPill.className = `pill ${prof?.pinHash ? 'pill-success' : 'pill-muted'}`;
@@ -598,7 +607,10 @@ const callManager = new CallManager({
     }
     const existingContact = state.contacts.find((c) => c.uid === callData.callerUid);
     const callerLabel =
-      existingContact?.customName || callData.callerName || callData.callerUid;
+      existingContact?.displayName ||
+      existingContact?.username ||
+      callData.callerName ||
+      callData.callerUid;
     el.incomingCallerText.textContent = `${callerLabel} (${
       callData.mediaType === 'audio' ? 'Sesli' : 'Görüntülü'
     })`;
@@ -708,8 +720,12 @@ function renderChatList() {
     ...state.contacts.map((c) => ({
       type: 'dm',
       id: c.uid,
-      name: c.customName || c.displayName || c.alchatId || c.uid,
-      sub: c.phoneNumber || c.alchatId || c.uid,
+      name: c.displayName || c.username || c.alchatId || c.uid,
+      sub:
+        c.alchatId ||
+        (c.username ? `@${c.username}` : '') ||
+        c.phoneNumber ||
+        c.uid,
       hash: state.convHashesByPeer.get(c.uid),
       item: c,
     })),
@@ -771,7 +787,7 @@ function renderChatList() {
     empty.style.padding = '12px';
     empty.textContent =
       state.contacts.length === 0 && state.groups.length === 0
-        ? 'Rehberinizde henüz kişi yok. "+ Ekle" ile İsim + AL-Chat ID, Telefon veya QR ile kişi ekleyin.'
+        ? 'Rehberinizde henüz kişi yok. "+ Ekle" ile Kullanıcı Adı veya QR ile kişi ekleyin.'
         : 'Bu filtre veya aramada eşleşen sohbet yok.';
     el.usersList.appendChild(empty);
     return;
@@ -1176,6 +1192,45 @@ async function refreshPresenceLabel() {
 
   // Lazy fetch presence only for the currently open chat peer
   const peerProf = await fetchUserProfileByUid(state.selectedChat.id).catch(() => null);
+
+  if (peerProf && state.currentUser) {
+    const existingContact = state.contacts.find(
+      (c) => c.uid === state.selectedChat?.id
+    );
+    if (
+      existingContact &&
+      ((peerProf.displayName &&
+        existingContact.displayName !== peerProf.displayName) ||
+        (peerProf.username && existingContact.username !== peerProf.username) ||
+        (peerProf.alchatId && existingContact.alchatId !== peerProf.alchatId))
+    ) {
+      const updatedContact = {
+        ...existingContact,
+        displayName: peerProf.displayName || existingContact.displayName,
+        username: peerProf.username || existingContact.username,
+        alchatId: peerProf.alchatId || existingContact.alchatId,
+      };
+      await saveContact(state.currentUser.uid, updatedContact).catch(() => {});
+      if (state.selectedChat?.id === updatedContact.uid) {
+        const nextName =
+          updatedContact.displayName ||
+          updatedContact.username ||
+          updatedContact.uid;
+        const nextSub =
+          updatedContact.alchatId ||
+          (updatedContact.username ? `@${updatedContact.username}` : '') ||
+          updatedContact.phoneNumber ||
+          '';
+        state.selectedChat.item = updatedContact;
+        state.selectedChat.name = nextName;
+        el.peerName.textContent = nextName;
+        el.peerIdentifier.textContent = nextSub;
+        el.peerAvatar.textContent = getInitials(nextName);
+      }
+      await refreshSidebarFromIdb();
+    }
+  }
+
   if (!peerProf || peerProf.showPresence === false || !peerProf.lastActiveAt) {
     el.peerPresenceText.textContent = 'E2EE oturum hazır';
     el.peerPresenceText.className = 'presence-text offline';
@@ -1298,7 +1353,7 @@ async function handleForwardMessage(msg) {
     ...state.contacts.map((c) => ({
       type: 'dm',
       id: c.uid,
-      name: c.customName || c.displayName || c.alchatId,
+      name: c.displayName || c.username || c.alchatId,
       item: c,
     })),
     ...state.groups.map((g) => ({
@@ -1369,17 +1424,19 @@ function openAddContactModal(prefillId = '') {
   state.pendingPinChallenge = null;
   el.contactPinWrap.classList.add('hidden');
   el.contactPinInput.value = '';
-  el.contactNameInput.value = '';
   el.contactQueryInput.value = prefillId;
   el.addContactModal.classList.remove('hidden');
-  (prefillId ? el.contactNameInput : el.contactQueryInput).focus();
+  el.contactQueryInput.focus();
 }
 
 async function openQrModal() {
-  const id = state.currentProfile?.alchatId;
-  if (!id) return;
-  const inviteUrl = `${window.location.origin}/?add=${encodeURIComponent(id)}`;
-  el.qrAlchatId.textContent = id;
+  const handle =
+    state.currentProfile?.alchatId ||
+    (state.currentProfile?.username ? `@${state.currentProfile.username}` : '');
+  const addParam = state.currentProfile?.username || handle;
+  if (!addParam) return;
+  const inviteUrl = `${window.location.origin}/?add=${encodeURIComponent(addParam)}`;
+  el.qrAlchatId.textContent = handle;
   el.qrSvgContainer.innerHTML = await QRCode.toString(inviteUrl, {
     type: 'svg',
     margin: 1,
@@ -1467,7 +1524,7 @@ function renderSchedulerTargets(preselectedIds = null) {
       key: `dm:${c.uid}`,
       type: 'dm',
       id: c.uid,
-      label: c.customName || c.displayName || c.alchatId || c.uid.slice(0, 8),
+      label: c.displayName || c.username || c.alchatId || c.uid.slice(0, 8),
     })),
     ...state.groups.map((g) => ({
       key: `group:${g.groupId}`,
@@ -1819,11 +1876,11 @@ subscribeAuthState(async (user) => {
           const senderProfile = await fetchUserProfileByUid(msg.senderUid).catch(() => null);
           await saveContact(user.uid, {
             uid: msg.senderUid,
-            customName:
+            displayName:
               senderProfile?.displayName ||
-              senderProfile?.alchatId ||
+              senderProfile?.username ||
               `Kişi (${msg.senderUid.slice(0, 6)})`,
-            displayName: senderProfile?.displayName || '',
+            username: senderProfile?.username || '',
             alchatId: senderProfile?.alchatId || '',
             phoneNumber: senderProfile?.phoneNumber || null,
             addedVia: 'incoming',
@@ -1867,7 +1924,7 @@ for (const tabBtn of el.authTabs) {
   });
 }
 
-el.emailDisplayName.addEventListener('input', updateUsernamePreview);
+el.emailUsernameInput?.addEventListener('input', updateUsernamePreview);
 
 el.btnGoogleSignin.addEventListener('click', async () => {
   clearAuthError();
@@ -1898,7 +1955,12 @@ el.btnEmailSignup.addEventListener('click', async () => {
     return;
   }
   try {
-    await signUpWithEmail(email, password, el.emailDisplayName.value.trim());
+    await signUpWithEmail(
+      email,
+      password,
+      el.emailDisplayName.value.trim(),
+      el.emailUsernameInput?.value.trim() || ''
+    );
   } catch (err) {
     showAuthError(err);
   }
@@ -1928,7 +1990,11 @@ el.btnVerifyOtp.addEventListener('click', async () => {
     return;
   }
   try {
-    await verifyPhoneOtp(code, el.phoneDisplayName.value.trim());
+    await verifyPhoneOtp(
+      code,
+      el.phoneDisplayName.value.trim(),
+      el.phoneUsernameInput?.value.trim() || ''
+    );
     el.otpStep.classList.add('hidden');
     el.otpInput.value = '';
   } catch (err) {
@@ -1942,10 +2008,12 @@ el.btnProfileMenu.addEventListener('click', () => {
 });
 
 async function copyMyAlchatId() {
-  const id = state.currentProfile?.alchatId;
+  const id =
+    state.currentProfile?.alchatId ||
+    (state.currentProfile?.username ? `@${state.currentProfile.username}` : '');
   if (!id) return;
   await navigator.clipboard?.writeText(id).catch(() => {});
-  log('APP', 'Copied own AL-Chat ID to clipboard', { alchatId: id });
+  log('APP', 'Copied own username to clipboard', { username: id });
 }
 
 el.btnCopyId.addEventListener('click', async () => {
@@ -1963,9 +2031,10 @@ el.myAlchatIdChip.addEventListener('click', openQrModal);
 el.btnCloseQr.addEventListener('click', () => el.qrModal.classList.add('hidden'));
 el.btnQrCopyId.addEventListener('click', copyMyAlchatId);
 el.btnQrCopyLink.addEventListener('click', async () => {
-  const id = state.currentProfile?.alchatId;
-  if (!id) return;
-  const url = `${window.location.origin}/?add=${encodeURIComponent(id)}`;
+  const addParam =
+    state.currentProfile?.username || state.currentProfile?.alchatId;
+  if (!addParam) return;
+  const url = `${window.location.origin}/?add=${encodeURIComponent(addParam)}`;
   await navigator.clipboard?.writeText(url).catch(() => {});
   log('APP', 'Copied invite link', { url });
 });
@@ -2052,13 +2121,7 @@ el.addContactForm.addEventListener('submit', async (e) => {
   clearContactError();
   if (!state.currentUser) return;
 
-  const customName = el.contactNameInput.value.trim();
   const queryInput = el.contactQueryInput.value.trim();
-
-  if (!customName) {
-    showContactError('Lütfen rehberde görünecek bir isim girin.');
-    return;
-  }
 
   el.btnSaveContact.disabled = true;
   try {
@@ -2088,8 +2151,8 @@ el.addContactForm.addEventListener('submit', async (e) => {
 
     const contactRecord = {
       uid: found.uid,
-      customName,
-      displayName: found.displayName,
+      displayName: found.displayName || found.username,
+      username: found.username,
       alchatId: found.alchatId,
       phoneNumber: found.phoneNumber,
       addedVia: found.addedVia,
@@ -2102,8 +2165,11 @@ el.addContactForm.addEventListener('submit', async (e) => {
     await openChat({
       type: 'dm',
       id: contactRecord.uid,
-      name: contactRecord.customName,
-      sub: contactRecord.phoneNumber || contactRecord.alchatId,
+      name: contactRecord.displayName,
+      sub:
+        contactRecord.alchatId ||
+        (contactRecord.username ? `@${contactRecord.username}` : '') ||
+        contactRecord.phoneNumber,
       item: contactRecord,
     });
   } catch (err) {
@@ -2133,7 +2199,9 @@ function openCreateGroupModal() {
       cb.value = c.uid;
       const span = document.createElement('span');
       span.className = 'small';
-      span.textContent = `${c.customName || c.displayName} (${c.alchatId || c.phoneNumber})`;
+      span.textContent = `${c.displayName || c.username} (${
+        c.alchatId || (c.username ? `@${c.username}` : '') || c.phoneNumber
+      })`;
       lbl.append(cb, span);
       el.groupMembersChecklist.appendChild(lbl);
     }
@@ -2658,15 +2726,58 @@ el.btnResetTheme.addEventListener('click', () => {
   applyAppearancePrefs(DEFAULT_PREFS);
 });
 
+function showIdentityFeedback(message, isError = false) {
+  if (!el.identityFeedback) return;
+  el.identityFeedback.textContent = message;
+  el.identityFeedback.classList.remove('hidden');
+  if (isError) {
+    el.identityFeedback.style.cssText = '';
+  } else {
+    el.identityFeedback.style.background = 'rgba(34, 197, 94, 0.14)';
+    el.identityFeedback.style.borderColor = 'rgba(34, 197, 94, 0.5)';
+    el.identityFeedback.style.color = '#bbf7d0';
+  }
+}
+
+el.changeDisplayNameForm?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!state.currentUser) return;
+  const nextDisplayName = el.settingsDisplayNameInput.value.trim();
+  if (!nextDisplayName) {
+    showIdentityFeedback('Görünen ad boş bırakılamaz.', true);
+    return;
+  }
+  try {
+    state.currentProfile = await changeDisplayName(
+      state.currentUser,
+      nextDisplayName
+    );
+    renderProfileIdentity();
+    showIdentityFeedback('Görünen adınız güncellendi.');
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    showIdentityFeedback(msg, true);
+    log('ERROR', 'Görünen ad güncellenemedi', err);
+  }
+});
+
 el.changeUsernameForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!state.currentUser) return;
   const nextName = el.settingsUsernameInput.value.trim();
-  if (!nextName) return;
+  if (!nextName) {
+    showIdentityFeedback('Lütfen yeni kullanıcı adınızı girin.', true);
+    return;
+  }
   try {
     state.currentProfile = await changeUsername(state.currentUser, nextName);
     renderProfileIdentity();
+    showIdentityFeedback(
+      `Kullanıcı adınız ${state.currentProfile.alchatId} olarak güncellendi.`
+    );
   } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    showIdentityFeedback(msg, true);
     log('ERROR', 'Kullanıcı adı güncellenemedi', err);
   }
 });

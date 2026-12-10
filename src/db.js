@@ -298,8 +298,8 @@ export async function getAllContacts(uid) {
     store.getAll()
   );
   return contacts.sort((a, b) =>
-    (a.customName || a.displayName || '').localeCompare(
-      b.customName || b.displayName || '',
+    (a.displayName || a.username || a.alchatId || '').localeCompare(
+      b.displayName || b.username || b.alchatId || '',
       'tr'
     )
   );

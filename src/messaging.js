@@ -170,12 +170,14 @@ export async function createE2eeGroup({
     {
       uid: currentUser.uid,
       name: currentProfile?.displayName || currentUser.displayName || 'Kurucu',
+      username: currentProfile?.username || '',
       alchatId: currentProfile?.alchatId || '',
       role: 'admin',
     },
     ...members.map((m) => ({
       uid: m.uid,
-      name: m.customName || m.displayName || m.alchatId || m.uid.slice(0, 6),
+      name: m.displayName || m.username || m.alchatId || m.uid.slice(0, 6),
+      username: m.username || '',
       alchatId: m.alchatId || '',
       role: 'member',
     })),
@@ -272,7 +274,10 @@ export async function sendGroupPayload({
 }) {
   const groupKey = await importRawAesKeyBase64(group.groupKeyB64);
   const senderLabel =
-    currentProfile?.displayName || currentUser.displayName || currentProfile?.alchatId || 'Üye';
+    currentProfile?.displayName ||
+    currentUser.displayName ||
+    currentProfile?.username ||
+    'Üye';
 
   const groupContent = encodeEnvelope({
     ...innerEnvelope,
